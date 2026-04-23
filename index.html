@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geelong Premium Network</title>
+
+<style>
+body {
+  font-family: -apple-system, Arial;
+  background: linear-gradient(135deg, #0f172a, #111827);
+  padding: 15px;
+  color: #fff;
+}
+
+h2 {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  margin: 8px 0;
+  font-size: 16px;
+  border-radius: 10px;
+  border: none;
+}
+
+button {
+  padding: 12px;
+  margin: 6px 4px;
+  font-size: 15px;
+  border-radius: 10px;
+  border: none;
+  background: #2563eb;
+  color: #fff;
+  font-weight: bold;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+.glow {
+  background: #facc15 !important;
+  color: #000 !important;
+  box-shadow: 0 0 12px #facc15;
+}
+
+.section {
+  margin-top: 15px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🚖 GEELONG PREMIUM NETWORK</h2>
+
+<!-- FORM -->
+<input id="name" placeholder="Passenger Name">
+
+<input id="phone" type="tel" inputmode="numeric" pattern="[0-9]*" placeholder="Phone Number">
+
+<input id="pickup" placeholder="Pickup Location">
+<input id="drop" placeholder="Drop Location">
+
+<input id="passengers" type="tel" inputmode="numeric" pattern="[0-9]*" placeholder="Passengers">
+
+<!-- TIME -->
+<div class="section">
+<h3>Time</h3>
+
+<button id="quickBtn" onclick="setTime('Quick')">Quick</button>
+<button id="readyBtn" onclick="setTime('Ready Now')">Ready Now</button>
+
+<input id="manualTime" placeholder="Or enter manual time">
+
+<div id="timeSelected">Selected: None</div>
+</div>
+
+<!-- VEHICLE -->
+<div class="section">
+<h3>Vehicle</h3>
+
+<button id="sedanBtn" onclick="setVehicle('Sedan')">Sedan</button>
+<button id="suvBtn" onclick="setVehicle('SUV')">SUV</button>
+<button id="luxBtn" onclick="setVehicle('Luxury')">Luxury</button>
+<button id="maxiBtn" onclick="setVehicle('MAXI')">MAXI</button>
+
+<div id="vehicleSelected">Selected: None</div>
+</div>
+
+<!-- PAYMENT -->
+<div class="section">
+<h3>Payment</h3>
+
+<button id="cabBtn" onclick="togglePayment('Cabcharge')">Cabcharge</button>
+<button id="cardBtn" onclick="togglePayment('Debit/Credit')">Debit/Credit</button>
+<button id="mptpBtn" onclick="togglePayment('MPTP')">MPTP</button>
+<button id="cashBtn" onclick="togglePayment('Cash')">Cash</button>
+
+<div id="paymentSelected">Selected: None</div>
+</div>
+
+<!-- ACTIONS -->
+<div class="section">
+<button style="width:100%; background:#10b981;" onclick="dispatch()">🚖 DISPATCH</button>
+
+<div style="display:flex; gap:8px;">
+  <button style="flex:1;" onclick="sendConfirmation()">📩 Send Confirmation</button>
+  <button style="flex:1;" onclick="loadLastJob()">Last Job</button>
+</div>
+</div>
+
+<script>
+
+let jobCount = localStorage.getItem("jobCount");
+jobCount = jobCount ? parseInt(jobCount) : 1000;
+
+let selectedVehicle = "None";
+let selectedTime = "None";
+let paymentArray = [];
+
+/* ===== TIME ===== */
+function setTime(t) {
+  selectedTime = t;
+
+  document.getElementById("quickBtn").classList.remove("glow");
+  document.getElementById("readyBtn").classList.remove("glow");
+
+  if (t === "Quick") document.getElementById("quickBtn").classList.add("glow");
+  if (t === "Ready Now") document.getElementById("readyBtn").classList.add("glow");
+
+  document.getElementById("timeSelected").innerText = "Selected: " + t;
+}
+
+/* ===== VEHICLE ===== */
+function setVehicle(v) {
+  selectedVehicle = v;
+
+  ["sedanBtn","suvBtn","luxBtn","maxiBtn"].forEach(id=>{
+    document.getElementById(id).classList.remove("glow");
+  });
+
+  if (v === "Sedan") document.getElementById("sedanBtn").classList.add("glow");
+  if (v === "SUV") document.getElementById("suvBtn").classList.add("glow");
+  if (v === "Luxury") document.getElementById("luxBtn").classList.add("glow");
+  if (v === "MAXI") document.getElementById("maxiBtn").classList.add("glow");
+
+  document.getElementById("vehicleSelected").innerText = "Selected: " + v;
+}
+
+/* ===== PAYMENT (MAX 2) ===== */
+function togglePayment(p) {
+
+  let map = {
+    "Cabcharge": "cabBtn",
+    "Debit/Credit": "cardBtn",
+    "MPTP": "mptpBtn",
+    "Cash": "cashBtn"
+  };
+
+  let btn = document.getElementById(map[p]);
+
+  if (paymentArray.includes(p)) {
+    paymentArray = paymentArray.filter(x => x !== p);
+    btn.classList.remove("glow");
+  } else {
+    if (paymentArray.length < 2) {
+      paymentArray.push(p);
+      btn.classList.add("glow");
+    } else {
+      alert("You can select only 2 payment types");
+    }
+  }
+
+  document.getElementById("paymentSelected").innerText =
+    paymentArray.length ? paymentArray.join(", ") : "None";
+}
+
+/* ===== DISPATCH ===== */
+function dispatch() {
+
+  let data = {
+    name: document.getElementById("name").value,
+    phone: document.getElementById("phone").value,
+    pickup: document.getElementById("pickup").value,
+    drop: document.getElementById("drop").value,
+    passengers: document.getElementById("passengers").value,
+    vehicle: selectedVehicle,
+    payment: paymentArray.join(", "),
+    time: selectedTime,
+    manualTime: document.getElementById("manualTime").value
+  };
+
+  // SAVE LAST JOB (FIXED)
+  localStorage.setItem("lastJob", JSON.stringify(data));
+
+  localStorage.setItem("jobCount", jobCount + 1);
+
+  let timeFinal = data.manualTime ? data.manualTime : data.time;
+
+  let message =
+`🚖 TAXI DISPATCH
+🆔 JOB-${jobCount}
+⏰ ${new Date().toLocaleString()}
+⏱ ${timeFinal}
+
+👤 ${data.name}
+📞 ${data.phone}
+
+🚗 ${data.vehicle}
+💳 ${data.payment}
+👥 ${data.passengers}
+
+📍 Pickup: ${data.pickup}
+📍 Drop: ${data.drop}`;
+
+  navigator.clipboard.writeText(message);
+
+  alert("Job #" + jobCount + " copied ✔");
+
+  jobCount++;
+
+  window.location.href = "https://chat.whatsapp.com/Fiu6m7Uvlcz0TN49jkV30D";
+}
+
+/* ===== CONFIRMATION SMS ===== */
+function sendConfirmation() {
+
+  let name = document.getElementById("name").value;
+  let phone = document.getElementById("phone").value.replace(/\s+/g,'');
+  let pickup = document.getElementById("pickup").value;
+  let drop = document.getElementById("drop").value;
+
+  let msg =
+`Hi ${name},
+
+Your Taxi booking is Confirmed.
+
+Pick up Location - ${pickup}
+Drop Off Location - ${drop}
+
+Driver will contact you Shortly.
+
+Contact Us
+📞 0450 678 194
+🌏 www.book13geelongcabs.com.au`;
+
+  window.location.href = "sms:" + phone + "?body=" + encodeURIComponent(msg);
+}
+
+/* ===== LAST JOB ===== */
+function loadLastJob() {
+
+  let job = JSON.parse(localStorage.getItem("lastJob"));
+
+  if (!job) {
+    alert("No last job found");
+    return;
+  }
+
+  document.getElementById("name").value = job.name || "";
+  document.getElementById("phone").value = job.phone || "";
+  document.getElementById("pickup").value = job.pickup || "";
+  document.getElementById("drop").value = job.drop || "";
+  document.getElementById("passengers").value = job.passengers || "";
+  document.getElementById("manualTime").value = job.manualTime || "";
+
+  selectedVehicle = job.vehicle || "None";
+  selectedTime = job.time || "None";
+  paymentArray = job.payment ? job.payment.split(", ") : [];
+
+  document.getElementById("timeSelected").innerText = "Selected: " + selectedTime;
+  document.getElementById("vehicleSelected").innerText = "Selected: " + selectedVehicle;
+  document.getElementById("paymentSelected").innerText = paymentArray.length ? paymentArray.join(", ") : "None";
+
+  setVehicle(selectedVehicle);
+}
+
+</script>
+
+</body>
+</html>
